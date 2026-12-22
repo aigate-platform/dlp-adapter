@@ -37,6 +37,11 @@ def failure(status, code, message, request_id=""):
     )
 
 
+class SyncProcessingError(Exception):
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+
 def create_app(
     processor=None,
     credentials=None,
@@ -83,6 +88,16 @@ def create_app(
                 raise DLPUnavailable()
 
         return result.model_dump()
+
+    async def process_sync(caller, payload):
+        try:
+            return await process(caller, payload)
+        except CacheConflict:
+            raise SyncProcessingError(409) from None
+        except (DLPUnavailable, TimeoutError, ValidationError):
+            raise SyncProcessingError(503) from None
+        except Exception:
+            raise SyncProcessingError(500) from None
 
     @app.post(
         "/interop/v1/check",
@@ -137,7 +152,7 @@ def create_app(
         try:
             if request.query_params.get("async") == "true" or async_mode:
                 entry = app.state.interop.submit(
-                    caller, payload, process
+                    caller, payload, process_sync
                 )
 
                 status, result = app.state.interop.get(
@@ -155,7 +170,51 @@ def create_app(
                     content=result,
                 )
 
-            return await process(caller, payload)
+            entry = app.state.interop.submit(
+                caller, payload, process_sync
+            )
+
+            status, result = app.state.interop.get(
+                caller, payload.request_id
+            )
+
+            if status == 410:
+                return failure(
+                    410, "EXPIRED", "Result expired",
+                    payload.request_id
+                )
+
+            if entry.task is not None and not entry.task.done():
+                await asyncio.shield(entry.task)
+
+            if entry.result["status"] == "failed":
+                status = entry.error_status
+
+                if status == 409:
+                    return failure(
+                        409, "REQUEST_CONFLICT",
+                        "Request identifier conflict",
+                        payload.request_id
+                    )
+
+                if status == 500:
+                    return failure(
+                        500, "INTERNAL_ERROR",
+                        "Internal processing error",
+                        payload.request_id
+                    )
+
+                return failure(
+                    503, "DLP_UNAVAILABLE",
+                    "DLP processing unavailable",
+                    payload.request_id
+                )
+
+            return {
+                key: value
+                for key, value in entry.result.items()
+                if key != "expires_at"
+            }
 
         except (CacheConflict, StateConflict):
             return failure(

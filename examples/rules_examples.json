@@ -1,0 +1,30 @@
+{
+  "list_response": {
+    "items": [
+      {
+        "rule_id": "custom-1",
+        "source": "custom",
+        "enabled": true,
+        "definition": {
+          "name": "Example"
+        }
+      }
+    ]
+  },
+  "create_request": {
+    "definition": {
+      "name": "Example"
+    }
+  },
+  "update_request": {
+    "enabled": false
+  },
+  "delete_response": {
+    "accepted": true
+  },
+  "error_response": {
+    "code": "NOT_FOUND",
+    "message": "Rule not found",
+    "trace_id": "trace-example"
+  }
+}

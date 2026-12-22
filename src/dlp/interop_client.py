@@ -1,5 +1,6 @@
 import asyncio
 import os
+from datetime import datetime, timezone
 from urllib.parse import quote
 
 import httpx
@@ -82,6 +83,22 @@ class InteropClient:
 
                             if data.get("request_id") != payload.request_id:
                                 raise CheckRejected()
+
+                    if response.request.method == "GET" or "expires_at" in data:
+                        expires_at = data.get("expires_at")
+
+                        if not isinstance(expires_at, str):
+                            raise CheckRejected()
+
+                        expiry = datetime.fromisoformat(
+                            expires_at.replace("Z", "+00:00")
+                        )
+
+                        if expiry.tzinfo is None:
+                            raise CheckRejected()
+
+                        if expiry <= datetime.now(timezone.utc):
+                            raise CheckRejected()
 
                     result = CheckResult.model_validate(data)
 

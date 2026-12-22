@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import asyncio
 
 import httpx
@@ -55,7 +56,15 @@ def test_success(mode):
                     },
                 )
 
-            return httpx.Response(200, json=RESULT)
+            result = dict(RESULT)
+
+            if mode == "async":
+                result["expires_at"] = (
+                    datetime.now(timezone.utc)
+                    + timedelta(minutes=5)
+                ).isoformat()
+
+            return httpx.Response(200, json=result)
 
         async def model(fragments):
             calls.extend(fragments)
@@ -124,5 +133,43 @@ def test_fail_closed(mode):
             await make_client(handler).forward(PAYLOAD, model)
 
         assert calls == []
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("expiry", [
+    None,
+    "invalid-date",
+    "2000-01-01T00:00:00Z",
+    "2099-01-01T00:00:00",
+])
+def test_invalid_async_expiry(expiry):
+    async def scenario():
+        calls = []
+
+        def handler(request):
+            if request.method == "POST":
+                return httpx.Response(
+                    202,
+                    json={
+                        "request_id": PAYLOAD.request_id,
+                        "status": "pending",
+                    },
+                )
+
+            result = dict(RESULT)
+
+            if expiry is not None:
+                result["expires_at"] = expiry
+
+            return httpx.Response(200, json=result)
+
+        async def model(fragments):
+            calls.extend(fragments)
+
+        with pytest.raises(CheckRejected):
+            await make_client(handler).forward(PAYLOAD, model)
+
+        assert not calls
 
     asyncio.run(scenario())

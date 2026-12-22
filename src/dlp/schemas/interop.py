@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -21,13 +21,13 @@ class CheckRequest(BaseModel):
 
 
 class Incident(BaseModel):
-    detected: bool
-    entity_counts: dict[str, int]
+    detected: bool = Field(strict=True)
+    entity_counts: dict[str, Annotated[int, Field(ge=0, strict=True)]]
 
 
 class CheckResult(BaseModel):
     request_id: str
-    status: Literal["done"] = "done"
+    status: Literal["done"]
     verdict: Literal["allow", "mask", "block"]
     fragments: list[Fragment]
     incident: Incident
@@ -41,7 +41,7 @@ class CheckResult(BaseModel):
 
 class PendingResult(BaseModel):
     request_id: str
-    status: Literal["pending"] = "pending"
+    status: Literal["pending"]
 
 
 class ErrorDetail(BaseModel):
@@ -51,5 +51,5 @@ class ErrorDetail(BaseModel):
 
 class FailedResult(BaseModel):
     request_id: str
-    status: Literal["failed"] = "failed"
+    status: Literal["failed"]
     error: ErrorDetail

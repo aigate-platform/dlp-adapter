@@ -19,6 +19,7 @@ class Entry:
     result: dict
     expires: float | None = None
     task: asyncio.Task | None = None
+    error_status: int = 503
 
 
 class InteropState:
@@ -71,13 +72,33 @@ class InteropState:
         async def run():
             try:
                 entry.result = await processor(caller, payload)
-            except Exception:
+            except Exception as exc:
+                entry.error_status = getattr(exc, 'status_code', 503)
+
+                errors = {
+                    409: (
+                        "REQUEST_CONFLICT",
+                        "Request identifier conflict",
+                    ),
+                    500: (
+                        "INTERNAL_ERROR",
+                        "Internal processing error",
+                    ),
+                    503: (
+                        "DLP_UNAVAILABLE",
+                        "DLP processing unavailable",
+                    ),
+                }
+
+                code, message = errors.get(
+                    entry.error_status, errors[503]
+                )
                 entry.result = {
                     "request_id": payload.request_id,
                     "status": "failed",
                     "error": {
-                        "code": "DLP_UNAVAILABLE",
-                        "message": "DLP processing unavailable",
+                        "code": code,
+                        "message": message,
                     },
                 }
             finally:

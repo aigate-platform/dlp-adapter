@@ -64,3 +64,23 @@ are pending.
 
 The API contract must be checked against the final
 Interop specification and dlp.yaml.
+
+## Rules API
+
+All endpoints require service Bearer authorization
+and X-Trace-Id.
+
+| Method | Endpoint | Success |
+|---|---|---|
+| GET | /internal/v1/dlp/rules | 200 |
+| POST | /internal/v1/dlp/rules | 201 |
+| PATCH | /internal/v1/dlp/rules/{id} | 200 |
+| DELETE | /internal/v1/dlp/rules/{id} | 200 |
+
+Run local tests:
+
+    PYTHONPATH=src python -m pytest -q
+
+Latest local result: 66 passed, 1 dependency warning.
+
+Production integration remains pending.

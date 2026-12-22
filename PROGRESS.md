@@ -11,7 +11,7 @@
 
 ## Local verification
 
-30 tests passed on Python 3.12.16.
+66 tests passed on Python 3.12.16.
 One dependency deprecation warning.
 
 ## Pending integration
@@ -27,3 +27,26 @@ One dependency deprecation warning.
 
 Local tests use synthetic data and mocked dependencies.
 Production integration has not been verified.
+
+## Contract verification update
+
+- Strict Interop response validation.
+- Non-negative integer entity counts.
+- Shared synchronous and asynchronous idempotency.
+- Caller isolation and request conflict detection.
+- Consistent error handling across processing modes.
+- Async result expiry validation.
+- D03 Rules API response schemas.
+- Required X-Trace-Id for Rules API.
+- Built-in rule modification and deletion protection.
+- 66 local tests passed.
+
+### Integration limitations
+
+- Interop state is temporary and process-local.
+- Production cache and processing engine are not connected.
+- Rules tests use a mocked Guardrails client.
+- Rule source classification requires team agreement.
+- Mandatory rule protection requires engine enforcement.
+- Partner-team integration (A05) remains pending.
+- Final Interop contract requires team approval.
