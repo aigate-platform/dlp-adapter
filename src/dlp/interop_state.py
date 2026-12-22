@@ -1,6 +1,9 @@
-import asyncio
+﻿import asyncio
 import hashlib
+import json
+import sys
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -23,14 +26,31 @@ class Entry:
 
 
 class InteropState:
-    def __init__(self, ttl, capacity=128, clock=time.time):
-        if ttl <= 0 or capacity <= 0:
+    def __init__(self, ttl, capacity=128, max_bytes=16 * 1024 * 1024, clock=time.time):
+        if ttl <= 0 or capacity <= 0 or max_bytes <= 0:
             raise ValueError("Invalid state configuration")
 
         self.ttl = ttl
         self.capacity = capacity
+        self.max_bytes = max_bytes
         self.clock = clock
-        self.entries = {}
+        self.entries: OrderedDict[tuple[str, str], Entry] = OrderedDict()
+
+    @staticmethod
+    def _entry_size(entry: Entry) -> int:
+        return sys.getsizeof(json.dumps(entry.result, ensure_ascii=False))
+
+    def _evict_completed_if_needed(self):
+        # Evict oldest completed entries if memory byte limit is exceeded
+        total_bytes = sum(self._entry_size(e) for e in self.entries.values())
+        if total_bytes <= self.max_bytes:
+            return
+        for key, entry in list(self.entries.items()):
+            if entry.task is None or entry.task.done():
+                total_bytes -= self._entry_size(entry)
+                del self.entries[key]
+                if total_bytes <= self.max_bytes:
+                    break
 
     def cleanup(self):
         now = self.clock()
@@ -54,6 +74,7 @@ class InteropState:
         if existing is not None:
             if existing.fingerprint != fingerprint:
                 raise StateConflict()
+            self.entries.move_to_end(key)
             return existing
 
         if len(self.entries) >= self.capacity:
@@ -68,12 +89,13 @@ class InteropState:
         )
 
         self.entries[key] = entry
+        self._evict_completed_if_needed()
 
         async def run():
             try:
                 entry.result = await processor(caller, payload)
             except Exception as exc:
-                entry.error_status = getattr(exc, 'status_code', 503)
+                entry.error_status = getattr(exc, "status_code", 503)
 
                 errors = {
                     409: (
@@ -109,6 +131,7 @@ class InteropState:
                         entry.expires, timezone.utc
                     ).isoformat().replace("+00:00", "Z")
                 )
+                self._evict_completed_if_needed()
 
         entry.task = asyncio.create_task(run())
 
@@ -126,4 +149,5 @@ class InteropState:
             if self.clock() >= entry.expires:
                 return 410, None
 
+        self.entries.move_to_end((caller, request_id))
         return 200, entry.result

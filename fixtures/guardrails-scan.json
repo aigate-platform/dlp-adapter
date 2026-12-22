@@ -1,0 +1,37 @@
+﻿{
+  "dataTypes": ["EMAIL", "PHONE", "PERSON", "PASSPORT", "CARD", "INN"],
+  "cases": {
+    "Safe text without sensitive data": {
+      "maskedTexts": ["Safe text without sensitive data"],
+      "triggeredRuleIds": [],
+      "placeholders": []
+    },
+    "Безопасный текст без персональных данных": {
+      "maskedTexts": ["Безопасный текст без персональных данных"],
+      "triggeredRuleIds": [],
+      "placeholders": []
+    },
+    "Call +7 (999) 123-45-67 now": {
+      "maskedTexts": ["Call <PHONE_1> now"],
+      "triggeredRuleIds": ["builtin-phone"],
+      "placeholders": [
+        {
+          "placeholder": "<PHONE_1>",
+          "value": "+7 (999) 123-45-67",
+          "dataType": "PHONE"
+        }
+      ]
+    },
+    "Send to demo@example.com and cc demo@example.com": {
+      "maskedTexts": ["Send to <EMAIL_1> and cc <EMAIL_1>"],
+      "triggeredRuleIds": ["builtin-email"],
+      "placeholders": [
+        {
+          "placeholder": "<EMAIL_1>",
+          "value": "demo@example.com",
+          "dataType": "EMAIL"
+        }
+      ]
+    }
+  }
+}
