@@ -84,3 +84,45 @@ Run local tests:
 Latest local result: 66 passed, 1 dependency warning.
 
 Production integration remains pending.
+
+## Guardrails integration
+
+Start both services:
+
+    docker compose up -d --build
+
+Local endpoints:
+
+- DLP Adapter: http://localhost:8000/docs
+- Guardrails health: http://localhost:8080/healthz
+- Guardrails management: http://localhost:9080
+- Guardrails scan: POST http://localhost:9080/v1/scan
+
+The Guardrails image is pinned by SHA256.
+AMD64 emulation is used on Apple Silicon.
+
+DLP Adapter uses Guardrails for batch scanning,
+masking and rules management.
+
+Environment variables:
+
+- GUARDRAILS_BASE_URL
+- GUARDRAILS_API_URL
+- INTEROP_CREDENTIALS_JSON
+- DLP_RULES_TOKEN
+
+Configure service credentials before calling protected APIs.
+
+Run tests against local Guardrails:
+
+    TEST_GUARDRAILS_URL=http://localhost:9080 PYTHONPATH=src python -m pytest -q
+
+Verified: 70 passed, 1 dependency deprecation warning.
+
+Current limitations:
+
+- Built-in rules cannot be disabled or deleted.
+- Combined definition and enabled updates are not supported.
+- Management API must not be exposed publicly.
+- Production persistence and mandatory rule policy require agreement.
+- Cross-team integration A05 remains pending.

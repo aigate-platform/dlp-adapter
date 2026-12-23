@@ -1,5 +1,9 @@
+from dlp.guardrails_rules import GuardrailsRulesClient
 import asyncio
 from dlp.rules import create_rules_router
+from dlp.guardrails_client import (
+    GuardrailsClient, GuardrailsUnavailable
+)
 import json
 import os
 import secrets
@@ -94,7 +98,7 @@ def create_app(
             return await process(caller, payload)
         except CacheConflict:
             raise SyncProcessingError(409) from None
-        except (DLPUnavailable, TimeoutError, ValidationError):
+        except (DLPUnavailable, GuardrailsUnavailable, TimeoutError, ValidationError):
             raise SyncProcessingError(503) from None
         except Exception:
             raise SyncProcessingError(500) from None
@@ -281,7 +285,21 @@ def create_app(
     return app
 
 
+guardrails_url = os.getenv("GUARDRAILS_BASE_URL")
+
+guardrails = (
+    GuardrailsClient(guardrails_url)
+    if guardrails_url else None
+)
+
+rules_url = os.getenv("GUARDRAILS_API_URL")
+
 app = create_app(
+    rules_client=(
+        GuardrailsRulesClient(rules_url)
+        if rules_url else None
+    ),
+    processor=guardrails.scan if guardrails else None,
     credentials=json.loads(
         os.getenv("INTEROP_CREDENTIALS_JSON", "{}")
     )
