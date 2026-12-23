@@ -1,0 +1,21 @@
+[
+  {
+    "request_id": "example-safe",
+    "fragments": [
+      {"id": "f1", "text": "Напиши приветствие"}
+    ]
+  },
+  {
+    "request_id": "example-email",
+    "fragments": [
+      {"id": "f1", "text": "demo@example.com demo@example.com"},
+      {"id": "f2", "text": "Используй деловой стиль"}
+    ]
+  },
+  {
+    "request_id": "example-phone",
+    "fragments": [
+      {"id": "f1", "text": "Тестовый телефон +7 900 000-00-00"}
+    ]
+  }
+]
