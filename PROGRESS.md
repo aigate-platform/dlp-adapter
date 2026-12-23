@@ -50,3 +50,9 @@ Production integration has not been verified.
 - Mandatory rule protection requires engine enforcement.
 - Partner-team integration (A05) remains pending.
 - Final Interop contract requires team approval.
+
+## Progress — Malick (M01–M03)
+
+- M01: Guardrails scan stub (`src/dlp/guardrails_stub.py`, `fixtures/guardrails-scan.json`) implemented with call counter, identical email deduplication, phone masking, and timeout/error/incomplete failure simulation.
+- M02: Caller-scoped idempotency `(caller, request_id)`, payload fingerprint conflict detection (`409`), and concurrent duplicate deduplication verified.
+- M03: Bounded in-memory cache (`src/dlp/interop_state.py`) with `INTEROP_TTL_SECONDS`, LRU/byte-size eviction, async `202` status/expiry tracking, and parallel waiter release on failure.
