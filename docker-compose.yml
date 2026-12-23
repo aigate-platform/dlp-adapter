@@ -1,0 +1,25 @@
+services:
+  dlp-adapter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      GUARDRAILS_BASE_URL: http://guardrails:9080
+      GUARDRAILS_API_URL: http://guardrails:9080
+    depends_on:
+      - guardrails
+
+  guardrails:
+    platform: linux/amd64
+    image: ghcr.io/cloud-ru-tech/guardrails-llm-filter@sha256:34e3ddee90420432cab0ebd53b277c9388eb02b316556b8746d7a70e45c59f9e
+    environment:
+      GUARDRAILS_UPSTREAM_REQUIRED: "false"
+      GUARDRAILS_ENABLED: "true"
+      GUARDRAILS_MODE: "enforce"
+      GUARDRAILS_AUDIT_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9080:9080"
+    restart: unless-stopped

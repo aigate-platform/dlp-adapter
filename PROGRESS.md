@@ -50,3 +50,16 @@ Production integration has not been verified.
 - Mandatory rule protection requires engine enforcement.
 - Partner-team integration (A05) remains pending.
 - Final Interop contract requires team approval.
+
+## Guardrails Docker Compose integration
+
+Implemented:
+- Docker Compose deployment with pinned Guardrails image.
+- Real HTTP scanning and masking client.
+- Real rules management client.
+- Fail-closed response when Guardrails is unavailable.
+- Local integration tests.
+
+Verification: 70 passed, 1 warning.
+
+Production deployment and cross-team integration remain pending.
